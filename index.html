@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRAPES SPS — Dual-Box 144H Telemetry</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="monitor-shell">
+    <header class="top-bar">
+      <div class="top-left">
+        <span class="sps-badge">SPS</span>
+        <span id="topStatusBanner" class="telemetry-banner disconnected">OFFLINE</span>
+      </div>
+      <div class="top-center">
+        <span id="espConnBadge" class="status-offline">ESP32: DISCONNECTED</span>
+        <span class="sep">|</span>
+        <span id="relayBadge" class="muted">MIST: OFF • COOL: OFF • FAN: OFF</span>
+      </div>
+      <div class="top-right">
+        <span id="topClockDisplay" class="clock-text">--:--:--</span>
+      </div>
+    </header>
+
+    <section class="timer-bar">
+      <div class="timer-left">
+        <div class="timer-label">EXPERIMENT TIMER (144H / 6-DAY RUN)</div>
+        <div class="timer-readout-row">
+          <span id="uiStopwatchDisplay" class="timer-digits offline">00:00:00</span>
+          <span id="uiTimerStatePill" class="state-pill offline">OFFLINE</span>
+        </div>
+      </div>
+      <div class="timer-controls">
+        <button class="ctrl-btn btn-green" onclick="sendCommand('START')">▶ START</button>
+        <button class="ctrl-btn btn-amber" onclick="sendCommand('PAUSE')">⏸ PAUSE</button>
+        <button class="ctrl-btn btn-red" onclick="sendCommand('RESET')">↺ RESET</button>
+        <button class="ctrl-btn btn-cyan" onclick="sendCommand('TARE')">⚖ TARE 0g</button>
+      </div>
+    </section>
+
+    <section class="meta-bar">
+      <div class="meta-group">
+        <span class="meta-lbl">EXP:</span>
+        <span class="exp-box">GRAPES_SPS_144H</span>
+
+        <span class="meta-lbl">DAY:</span>
+        <span id="metaBlock" class="meta-val white">DAY 0/6 (0.00h / 144.0h)</span>
+
+        <span class="meta-lbl">VIEW:</span>
+        <span id="metaPeriod" class="meta-val yellow">144H</span>
+      </div>
+      <div class="meta-right">
+        <span class="muted">SMART BOX vs CONTROL BOX</span>
+      </div>
+    </section>
+
+    <main class="channels-grid">
+      <div class="channel-row">
+        <div class="chart-pane">
+          <div class="chart-header">
+            <span class="ch-title green">MASS</span>
+            <span class="ch-sub">grams (Load Cell)</span>
+          </div>
+          <canvas id="canvasMass"></canvas>
+          <div id="noSignalMass" class="no-signal-overlay">NO SIGNAL</div>
+        </div>
+        <div class="readout-pane">
+          <div class="ro-top green"><span>MASS</span><span>g</span></div>
+          <div id="valMass" class="ro-value green">---</div>
+          <div class="ro-foot">
+            <div id="valInitMass">INIT: ---</div>
+            <div id="valMinMass">MIN: ---</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="channel-row">
+        <div class="chart-pane">
+          <div class="chart-header">
+            <span class="ch-title cyan">MASS LOSS</span>
+            <span class="ch-sub">%</span>
+          </div>
+          <canvas id="canvasLoss"></canvas>
+          <div id="noSignalLoss" class="no-signal-overlay">NO SIGNAL</div>
+        </div>
+        <div class="readout-pane">
+          <div class="ro-top cyan"><span>LOSS %</span><span>%</span></div>
+          <div id="valLoss" class="ro-value cyan">---</div>
+          <div class="ro-foot">
+            <div>MAX: 100</div>
+            <div id="valLossGrams">-0.0g</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="channel-row">
+        <div class="chart-pane">
+          <div class="chart-header">
+            <span class="ch-title magenta">SMART BOX — HUMIDITY</span>
+            <span class="ch-sub">%RH</span>
+          </div>
+          <canvas id="canvasHumidity"></canvas>
+          <div id="noSignalHumidity" class="no-signal-overlay">NO SIGNAL</div>
+        </div>
+        <div class="readout-pane">
+          <div class="ro-top magenta"><span>RH %</span><span>%RH</span></div>
+          <div id="valHumidity" class="ro-value magenta">---</div>
+          <div class="ro-foot">
+            <div>HI: 100</div>
+            <div id="valBlockRight">DAY 0/6</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="channel-row">
+        <div class="chart-pane">
+          <div class="chart-header">
+            <span class="ch-title yellow">SMART BOX — TEMPERATURE</span>
+            <span class="ch-sub">°C</span>
+          </div>
+          <canvas id="canvasTemp"></canvas>
+          <div id="noSignalTemp" class="no-signal-overlay">NO SIGNAL</div>
+        </div>
+        <div class="readout-pane">
+          <div class="ro-top yellow"><span>TEMP °C</span><span>°C</span></div>
+          <div id="valTemp" class="ro-value yellow">---</div>
+          <div class="ro-foot">
+            <div>HI: 65</div>
+            <div>LO: 15</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="channel-row">
+        <div class="chart-pane">
+          <div class="chart-header">
+            <span class="ch-title teal">CONTROL BOX — HUMIDITY</span>
+            <span class="ch-sub">%RH</span>
+          </div>
+          <canvas id="canvasCtrlHumidity"></canvas>
+          <div id="noSignalCtrlHumidity" class="no-signal-overlay">NO SIGNAL</div>
+        </div>
+        <div class="readout-pane">
+          <div class="ro-top teal"><span>RH %</span><span>%RH</span></div>
+          <div id="valCtrlHumidity" class="ro-value teal">---</div>
+          <div class="ro-foot">
+            <div>HI: 100</div>
+            <div>CTRL BOX</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="channel-row">
+        <div class="chart-pane">
+          <div class="chart-header">
+            <span class="ch-title orange">CONTROL BOX — TEMPERATURE</span>
+            <span class="ch-sub">°C</span>
+          </div>
+          <canvas id="canvasCtrlTemp"></canvas>
+          <div id="noSignalCtrlTemp" class="no-signal-overlay">NO SIGNAL</div>
+        </div>
+        <div class="readout-pane">
+          <div class="ro-top orange"><span>TEMP °C</span><span>°C</span></div>
+          <div id="valCtrlTemp" class="ro-value orange">---</div>
+          <div class="ro-foot">
+            <div>HI: 65</div>
+            <div>LO: 15</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bottom-bar">
+      <button class="softkey" data-period="LIVE" onclick="setPeriod('LIVE', this)">LIVE</button>
+      <button class="softkey" data-period="5M" onclick="setPeriod('5M', this)">5M</button>
+      <button class="softkey" data-period="15M" onclick="setPeriod('15M', this)">15M</button>
+      <button class="softkey" data-period="60M" onclick="setPeriod('60M', this)">60M</button>
+      <button class="softkey active" data-period="144H" onclick="setPeriod('144H', this)">144H</button>
+      <button class="softkey green-key" onclick="openPngModal()">PNG CHARTS</button>
+      <button class="softkey" onclick="exportCsv()">EXPORT CSV</button>
+    </footer>
+  </div>
+
+  <div id="pngModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>144-Hour Telemetry Charts (Day 0 – Day 6)</span>
+        <button class="close-btn" onclick="closePngModal()">✕</button>
+      </div>
+      <div id="pngFilterTabs" class="gallery-tabs"></div>
+      <div id="pngGridContainer" class="png-grid"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
